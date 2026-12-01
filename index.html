@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     INDEX.HTML  —  the "skeleton" of the website.
+
+     You usually DON'T need to edit this file.
+     - Your text lives in  my-info.js
+     - Your colours/fonts live in  style.css
+
+     Design pass based on unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+     ===================================================================== -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vincent Marcellino Pratama · Finance and AI in Business</title>
+
+    <!-- Font: Plus Jakarta Sans, used for everything -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Our own design file -->
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- React (the tool that builds the page from small pieces) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel lets the browser understand React's HTML-like code (called JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- YOUR information -->
+    <script src="my-info.js"></script>
+  </head>
+
+  <body>
+    <!-- React puts the whole website inside this empty box -->
+    <div id="root"></div>
+
+    <script type="text/babel">
+      /* ===============================================================
+         REACT PART
+         Each "function" below is a COMPONENT = one block of the page.
+         A component returns HTML-like code (JSX). Inside it,
+         { curly brackets } mean "put a JavaScript value here",
+         e.g. {info.name} shows your name.
+         =============================================================== */
+
+      const { useState, useEffect } = React;
+      const info = MY_INFO;
+
+      // ---------- Dates: sort newest first ----------
+      // Turns "06/2026" into a number we can compare (2026 * 12 + 6).
+      // "Present" counts as the newest possible date.
+      function toNumber(date) {
+        if (!date) return 0;
+        if (/present/i.test(date)) return Infinity;
+        const [month, year] = date.trim().split("/").map(Number);
+        return year * 12 + month;
+      }
+
+      // Sort by the end date first ("Present" on top), then by the start date.
+      function newestFirst(list) {
+        return [...list].sort((a, b) => {
+          const [aStart, aEnd = aStart] = a.when.split("—");
+          const [bStart, bEnd = bStart] = b.when.split("—");
+          return toNumber(bEnd) - toNumber(aEnd) || toNumber(bStart) - toNumber(aStart);
+        });
+      }
+
+      // Shows a date like "01/2026 — Present" with the word "Present" in bold
+      function When({ text }) {
+        const parts = text.split(/(Present)/);
+        return (
+          <span className="mono muted when">
+            {parts.map((part, i) => part === "Present" ? <strong key={i}>Present</strong> : part)}
+          </span>
+        );
+      }
+
+      // ---------- Small line icons (from the free "lucide" icon set) ----------
+      const ICONS = {
+        sun: (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </>
+        ),
+        moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />,
+        menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+        close: <path d="M18 6 6 18M6 6l12 12" />,
+        arrow: <path d="M7 7h10v10M7 17 17 7" />,
+        left: <path d="m15 18-6-6 6-6" />,
+        right: <path d="m9 18 6-6-6-6" />,
+        mail: (
+          <>
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </>
+        ),
+        pin: (
+          <>
+            <path d="M20 10c0 5-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 15 4 10a8 8 0 0 1 16 0" />
+            <circle cx="12" cy="10" r="3" />
+          </>
+        ),
+        download: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />,
+      };
+
+      function Icon({ name, size = 16 }) {
+        return (
+          <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {ICONS[name]}
+          </svg>
+        );
+      }
+
+      // ---------- Navigation bar at the top ----------
+      function Navbar({ theme, toggleTheme }) {
+        const [menuOpen, setMenuOpen] = useState(false); // is the phone menu open?
+        const links = ["About", "Skills", "Work", "Awards", "Experience", "Education", "Contact"];
+
+        return (
+          <header className="navbar">
+            <div className="container nav-inner">
+              <a href="#top" className="logo" aria-label={info.name}>VMP</a>
+
+              <nav className={menuOpen ? "nav-links open" : "nav-links"}>
+                {links.map((link) => (
+                  <a key={link} href={"#" + link.toLowerCase()} onClick={() => setMenuOpen(false)}>
+                    {link}
+                  </a>
+                ))}
+              </nav>
+
+              <div className="nav-buttons">
+                <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light or dark">
+                  <Icon name={theme === "dark" ? "sun" : "moon"} />
+                </button>
+                <button className="icon-btn menu-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
+                  <Icon name={menuOpen ? "close" : "menu"} />
+                </button>
+              </div>
+            </div>
+          </header>
+        );
+      }
+
+      // ---------- Big intro section: text on the left, "report cover" on the right ----------
+      function Hero() {
+        const initials = info.name.split(" ").map((w) => w[0]).join("").slice(0, 2);
+
+        return (
+          <section className="hero" id="top">
+            <div className="container hero-inner">
+              <div className="hero-text enter">
+                <p className="meta">
+                  <Icon name="pin" size={14} /> {info.location}
+                </p>
+                <h1>{info.name}</h1>
+                <p className="role">{info.role}</p>
+                <p className="tagline">{info.tagline}</p>
+                <div className="hero-actions">
+                  <a href="#work" className="btn btn-primary">View selected work</a>
+                  <a href="#contact" className="btn btn-secondary">Contact</a>
+                </div>
+                {info.cv && (
+                  <a href={info.cv} className="text-link cv-link" download>
+                    <Icon name="download" size={14} /> Download CV
+                  </a>
+                )}
+              </div>
+
+              <aside className="cover enter">
+                <div className="cover-photo">
+                  {info.photo ? (
+                    <img src={info.photo} alt={info.name} />
+                  ) : (
+                    <div className="initials">{initials}</div>
+                  )}
+                </div>
+                <div className="cover-figures">
+                  {info.stats.map((s) => (
+                    <div key={s.label} className="figure">
+                      <span className="figure-number">{s.number}</span>
+                      <span className="figure-label">{s.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </aside>
+            </div>
+          </section>
+        );
+      }
+
+      // ---------- A reusable section title, e.g. "01  About" ----------
+      function SectionTitle({ number, title }) {
+        return (
+          <div className="section-title">
+            <span className="section-number">{number}</span>
+            <h2>{title}</h2>
+          </div>
+        );
+      }
+
+      // ---------- About ----------
+      function About() {
+        return (
+          <section id="about" className="section">
+            <div className="container split">
+              <SectionTitle number="01" title="About" />
+              <div className="prose">
+                {info.about.map((paragraph, i) => (
+                  <p key={i}>{paragraph}</p>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ---------- Skills: a quiet table, one row per group ----------
+      function Skills() {
+        return (
+          <section id="skills" className="section">
+            <div className="container split">
+              <SectionTitle number="02" title="Skills" />
+              <dl className="skill-table">
+                {info.skills.map((group) => (
+                  <div key={group.group} className="skill-row">
+                    <dt>{group.group}</dt>
+                    <dd>
+                      {/* Each skill in black, with a grey dot after it (the dot stays
+                          on the same line as its skill, so no line starts with a dot) */}
+                      {group.items.map((item, i) => (
+                        <React.Fragment key={item}>
+                          <span className="skill">
+                            {item}
+                            {i < group.items.length - 1 && <span className="dot">{" ·"}</span>}
+                          </span>{" "}
+                        </React.Fragment>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        );
+      }
+
+      // ---------- The rating box, like the cover of an analyst report ----------
+      function RatingBox({ r }) {
+        return (
+          <div className="rating">
+            <div className="rating-head">
+              <span className="mono muted">{r.ticker}</span>
+              <span className="rating-call">{r.call}</span>
+            </div>
+            <div className="rating-grid">
+              <div>
+                <span className="figure-label">Target price</span>
+                <span className="rating-number">{r.target}</span>
+              </div>
+              <div>
+                <span className="figure-label">Implied change</span>
+                <span className="rating-number accent">{r.change}</span>
+              </div>
+            </div>
+            <p className="rating-method">{r.method}</p>
+          </div>
+        );
+      }
+
+      // ---------- Projects: a slider, one project at a time ----------
+      // Users can swipe (phone), scroll sideways (trackpad), use the arrow buttons,
+      // click the small bars, or press ← → on the keyboard.
+      function Projects() {
+        const projects = info.projects;
+        const [active, setActive] = useState(0);        // which slide is showing
+        const trackRef = React.useRef(null);            // the scrolling strip of slides
+        const pad = (n) => String(n).padStart(2, "0");  // 1 -> "01"
+
+        // Slide the strip to project number i
+        function goTo(i) {
+          const track = trackRef.current;
+          const next = Math.max(0, Math.min(projects.length - 1, i));
+          track.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
+        }
+
+        // When the user swipes, work out which slide is now showing
+        function onScroll() {
+          const track = trackRef.current;
+          setActive(Math.round(track.scrollLeft / track.clientWidth));
+        }
+
+        function onKeyDown(e) {
+          if (e.key === "ArrowRight") { e.preventDefault(); goTo(active + 1); }
+          if (e.key === "ArrowLeft") { e.preventDefault(); goTo(active - 1); }
+        }
+
+        return (
+          <section id="work" className="section">
+            <div className="container">
+              <SectionTitle number="03" title="Selected work" />
+
+              {/* The slider, with one arrow on the left and one on the right */}
+              <div className="slider-wrap">
+              <button className="slider-arrow prev" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous project">
+                <Icon name="left" size={18} />
+              </button>
+              <button className="slider-arrow next" onClick={() => goTo(active + 1)} disabled={active === projects.length - 1} aria-label="Next project">
+                <Icon name="right" size={18} />
+              </button>
+
+              <div className="slider" ref={trackRef} onScroll={onScroll} onKeyDown={onKeyDown}
+                tabIndex="0" aria-label="Selected work, use arrow keys to move">
+                {projects.map((p, i) => (
+                  <article key={p.title} className="slide" aria-label={"Project " + (i + 1) + " of " + projects.length}>
+                    <div className={p.rating ? "card slide-card has-rating" : "card slide-card"}>
+                      <div className="slide-text">
+                        <div className="slide-top">
+                          <OrgLogo job={p} />
+                          <p className="mono muted">{p.tags.join(" · ")}</p>
+                        </div>
+                        <h3>{p.title}</h3>
+                        <p className="secondary">{p.description}</p>
+                        {p.link && (
+                          <a href={p.link} target="_blank" className="text-link">
+                            View project <Icon name="arrow" size={14} />
+                          </a>
+                        )}
+                      </div>
+                      {p.rating && <RatingBox r={p.rating} />}
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              </div>
+
+              {/* Under the slider: small bars (one per project) and a counter */}
+              <div className="slider-footer">
+                <div className="slider-bars">
+                  {projects.map((p, i) => (
+                    <button key={p.title} className={i === active ? "bar active" : "bar"}
+                      onClick={() => goTo(i)} aria-label={"Show " + p.title} />
+                  ))}
+                </div>
+                <span className="mono muted">{pad(active + 1)} / {pad(projects.length)}</span>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ---------- Awards ----------
+      function Awards() {
+        return (
+          <section id="awards" className="section">
+            <div className="container">
+              <SectionTitle number="04" title="Awards" />
+              <div className="award-grid">
+                {newestFirst(info.awards).map((a) => (
+                  <div key={a.title} className="award">
+                    <div className="award-top">
+                      <OrgLogo job={a} />
+                      <When text={a.when} />
+                    </div>
+                    <h3>{a.title}</h3>
+                    <p className="secondary">{a.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ---------- A small square with the organisation's logo ----------
+      // Shows the picture from "logo". If there is none, or it fails to load,
+      // it shows the letters from "initials" instead.
+      function OrgLogo({ job }) {
+        const [broken, setBroken] = useState(false);
+        const fallback = job.initials || (job.place || job.title).charAt(0);
+
+        return (
+          <div className={job.logoFill ? "org-logo fill" : "org-logo"} aria-hidden="true">
+            {job.logo && !broken ? (
+              <img src={job.logo} alt="" onError={() => setBroken(true)} />
+            ) : (
+              <span>{fallback}</span>
+            )}
+          </div>
+        );
+      }
+
+      // ---------- A list with dates on the left, logo, then details ----------
+      // Used twice: once for Experience, once for Education.
+      function Timeline({ id, number, title, items }) {
+        return (
+          <section id={id} className="section">
+            <div className="container">
+              <SectionTitle number={number} title={title} />
+              <div className="rows">
+                {newestFirst(items).map((job) => (
+                  <div key={job.title} className="row">
+                    <div className="row-when"><When text={job.when} /></div>
+                    <OrgLogo job={job} />
+                    <div>
+                      <h3>{job.title}</h3>
+                      <p className="row-place">{job.place}</p>
+                      <p className="secondary">{job.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ---------- Contact ----------
+      function Contact() {
+        const socials = [
+          { label: "LinkedIn", url: info.linkedin },
+          { label: "GitHub", url: info.github },
+          { label: "Instagram", url: info.instagram },
+        ].filter((s) => s.url); // hide the empty ones
+
+        return (
+          <section id="contact" className="section">
+            <div className="container split">
+              <SectionTitle number="07" title="Contact" />
+              <div>
+                <div className="contact-actions">
+                  {info.email && (
+                    <a href={"mailto:" + info.email} className="btn btn-primary">
+                      <Icon name="mail" /> Email me
+                    </a>
+                  )}
+                  {socials.map((s) => (
+                    <a key={s.label} href={s.url} target="_blank" className="btn btn-secondary">
+                      {s.label} <Icon name="arrow" size={14} />
+                    </a>
+                  ))}
+                </div>
+                {info.email && <p className="mono muted contact-email">{info.email}</p>}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ---------- Bottom of the page ----------
+      function Footer() {
+        return (
+          <footer className="footer">
+            <div className="container footer-inner">
+              <span>© {new Date().getFullYear()} {info.name}</span>
+              <span className="mono">{info.location}</span>
+            </div>
+          </footer>
+        );
+      }
+
+      // ---------- The whole website: all blocks stacked in order ----------
+      function App() {
+        // Remember light/dark choice even after refresh
+        const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
+
+        useEffect(() => {
+          document.documentElement.setAttribute("data-theme", theme);
+          localStorage.setItem("theme", theme);
+        }, [theme]);
+
+        return (
+          <>
+            <Navbar theme={theme} toggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} />
+            <main>
+              <Hero />
+              <About />
+              <Skills />
+              <Projects />
+              <Awards />
+              <Timeline id="experience" number="05" title="Experience" items={info.experience} />
+              <Timeline id="education" number="06" title="Education" items={info.education} />
+              <Contact />
+            </main>
+            <Footer />
+          </>
+        );
+      }
+
+      // Put the App inside <div id="root">
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>
